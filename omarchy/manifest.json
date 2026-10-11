@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "xeet",
+  "name": "Post to X",
+  "version": "1.0.0",
+  "author": "ParkerrDev",
+  "description": "A box to post to X from wherever you are: type, press Enter, and xeet sends it.",
+  "kinds": [
+    "overlay"
+  ],
+  "keepLoaded": true,
+  "entryPoints": {
+    "overlay": "Panel.qml"
+  }
+}
