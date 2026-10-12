@@ -191,6 +191,31 @@ fn setup() -> Result<()> {
     Ok(())
 }
 
+/// The command that waits and then posts, where there is a POSIX shell.
+///
+/// The post's text is handed to the shell as an argument and is never part of
+/// the line the shell runs. It used to be pasted into that line between
+/// double quotes, where a `$`, a backtick or a backslash in a post meant what
+/// it means to a shell: a post that mentioned `$(...)` ran it, and one with an
+/// apostrophe in it broke the line and was never sent.
+fn delayed_post(
+    delay_secs: u64,
+    program: &std::path::Path,
+    text: &str,
+    log: &std::path::Path,
+) -> std::process::Command {
+    let mut cmd = std::process::Command::new("sh");
+    cmd.arg("-c")
+        .arg(r#"(sleep "$1" && "$2" post "$3" >>"$4" 2>&1) &"#)
+        .arg("xeet-schedule")
+        .arg(delay_secs.to_string())
+        .arg(program)
+        .arg(text)
+        .arg(log)
+        .stdin(std::process::Stdio::null());
+    cmd
+}
+
 async fn schedule_xeet(minutes: u64, text: String) -> Result<()> {
     println!("{} Scheduling post for {} minutes from now", "⏰".cyan().bold(), minutes);
 
@@ -236,35 +261,21 @@ async fn schedule_xeet(minutes: u64, text: String) -> Result<()> {
         ]);
         cmd
     } else {
-        let mut cmd = std::process::Command::new("sh");
-        cmd.args([
-            "-c", 
-            &format!(
-                "echo 'Scheduled at: {}' > \"{}\" && echo 'Will execute at: {}' >> \"{}\" && echo 'Command: {} post \"{}\"' >> \"{}\" && (sleep {} && \"{}\" post \"{}\" 2>> \"{}\" >> \"{}\") &",
-                now.format("%Y-%m-%d %H:%M:%S"),
-                log_file.display(),
-                now.checked_add_signed(chrono::Duration::minutes(minutes as i64))
-                    .unwrap_or(now)
-                    .format("%Y-%m-%d %H:%M:%S"),
-                log_file.display(),
-                current_exe.display(),
-                text.replace("\"", "\\\""),
-                log_file.display(),
-                delay_secs, 
-                current_exe.display(), 
-                text.replace("\"", "\\\""),
-                log_file.display(),
-                log_file.display()
-            )
-        ]);
-        cmd
+        // The header is written from here, and the text is handed to the
+        // shell as an argument: see `delayed_post`.
+        let header = format!(
+            "Scheduled at: {}\nWill execute at: {}\nCommand: {} post {:?}\n",
+            now.format("%Y-%m-%d %H:%M:%S"),
+            now.checked_add_signed(chrono::Duration::minutes(minutes as i64))
+                .unwrap_or(now)
+                .format("%Y-%m-%d %H:%M:%S"),
+            current_exe.display(),
+            text,
+        );
+        fs::write(&log_file, header).context("Failed to write the schedule's log")?;
+        delayed_post(delay_secs, &current_exe, &text, &log_file)
     };
-    
-    // For non-Windows systems, detach the process
-    if !cfg!(windows) {
-        command.stdin(std::process::Stdio::null());
-    }
-    
+
     // Spawn the process
     match command.spawn() {
         Ok(_) => {
@@ -349,4 +360,36 @@ fn view_logs(all: bool) -> Result<()> {
     }
 
     Ok(())
+}
+
+#[cfg(all(test, unix))]
+mod tests {
+    use super::delayed_post;
+
+    #[test]
+    fn a_posts_text_is_never_part_of_the_line_the_shell_runs() {
+        let text = "It's $(touch /tmp/xeet-should-not-exist) `id` \"quoted\" $HOME \\ done";
+        let log = std::env::temp_dir().join(format!("xeet-test-{}.log", std::process::id()));
+        let _ = std::fs::remove_file(&log);
+        let mut command = delayed_post(0, std::path::Path::new("/bin/echo"), text, &log);
+        let line = command
+            .get_args()
+            .nth(1)
+            .map(|script| script.to_string_lossy().into_owned())
+            .unwrap_or_default();
+        assert!(!line.contains("touch") && !line.contains("quoted"), "{line}");
+        assert!(command.status().expect("sh runs").success());
+        // The shell returns at once and the post follows in the background.
+        let mut said = String::new();
+        for _ in 0..100 {
+            said = std::fs::read_to_string(&log).unwrap_or_default();
+            if said.ends_with('\n') {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+        let _ = std::fs::remove_file(&log);
+        assert_eq!(said, format!("post {text}\n"), "the text arrived as it was written");
+        assert!(!std::path::Path::new("/tmp/xeet-should-not-exist").exists());
+    }
 }
