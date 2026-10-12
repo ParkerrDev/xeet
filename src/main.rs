@@ -4,7 +4,6 @@ use colored::*;
 use std::env;
 use std::fs;
 use std::path::PathBuf;
-use toml;
 use twitter_v2::{authorization::Oauth1aToken, TwitterApi};
 
 #[derive(Parser)]
@@ -104,13 +103,7 @@ impl Config {
             format!("{}/.config", home)
         };
 
-        let config_dir = if cfg!(windows) {
-            format!("{}/xeet", home)
-        } else {
-            format!("{}/xeet", home)
-        };
-
-        Ok(PathBuf::from(format!("{}/config.toml", config_dir)))
+        Ok(PathBuf::from(format!("{}/xeet/config.toml", home)))
     }
 }
 
@@ -181,14 +174,14 @@ fn setup() -> Result<()> {
     println!("{}", "Setup:".cyan().bold());
 
     let config_location = if cfg!(windows) {
-        format!("%APPDATA%\\xeet\\config.toml")
+        "%APPDATA%\\xeet\\config.toml"
     } else {
-        format!("~/.config/xeet/config.toml")
+        "~/.config/xeet/config.toml"
     };
 
     println!("1. Get API keys @ {}", "developer.x.com".green());
     println!("2. Create TOML @ {}", config_location.yellow());
-    println!("");
+    println!();
     println!("[credentials]");
     println!("consumer_key = \"your_api_key\"");
     println!("consumer_secret = \"your_api_secret\"");

@@ -52,7 +52,7 @@ Don't miss out on the opportunity to revolutionize your social media experience 
 
 Get ready to unleash your creativity and connect with the online world in a whole new way with Xeet. Happy posting! 🌟
 
-Let's make the online experience more exciting and interactive with Xeet – the terminal tool for the modern digital age.
+Let's make the online experience more exciting and interactive with Xeet, the terminal tool for the modern digital age.
 
 ---
 

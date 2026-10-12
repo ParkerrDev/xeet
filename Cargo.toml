@@ -4,6 +4,8 @@ version = "0.1.0"
 edition = "2021"
 authors = ["Xeet Developer"]
 description = "A terminal app to tweet from your command line"
+# Not for crates.io: it is installed from this repository.
+publish = false
 
 [dependencies]
 twitter-v2 = "0.1.8"
