@@ -122,7 +122,7 @@ async fn main() -> Result<()> {
                     send_xeet(text).await?;
                 }
             }
-        },
+        }
         Commands::Setup => {
             setup()?;
         }
@@ -217,25 +217,29 @@ fn delayed_post(
 }
 
 async fn schedule_xeet(minutes: u64, text: String) -> Result<()> {
-    println!("{} Scheduling post for {} minutes from now", "⏰".cyan().bold(), minutes);
+    println!(
+        "{} Scheduling post for {} minutes from now",
+        "⏰".cyan().bold(),
+        minutes
+    );
 
     // Convert minutes to seconds
     let delay_secs = minutes * 60;
 
     // Create a command to schedule the post using another process
     let current_exe = env::current_exe().context("Failed to get current executable path")?;
-    
+
     // Create logs directory inside the config directory
     let config_path = Config::get_config_path()?;
     let logs_dir = config_path.parent().unwrap().join("logs");
     if !logs_dir.exists() {
         fs::create_dir_all(&logs_dir).context("Failed to create logs directory")?;
     }
-    
+
     // Create a timestamped log file name
     let now = chrono::Local::now();
     let log_file = logs_dir.join(format!("schedule_{}.log", now.format("%Y%m%d_%H%M%S")));
-    
+
     // Build the command that will be run in the background with output redirected to log file
     let mut command = if cfg!(windows) {
         let mut cmd = std::process::Command::new("cmd");
@@ -252,8 +256,8 @@ async fn schedule_xeet(minutes: u64, text: String) -> Result<()> {
                 current_exe.display(),
                 text.replace("\"", "\\\""),
                 log_file.display(),
-                delay_secs, 
-                current_exe.display(), 
+                delay_secs,
+                current_exe.display(),
                 text.replace("\"", "\\\""),
                 log_file.display(),
                 log_file.display()
@@ -279,10 +283,11 @@ async fn schedule_xeet(minutes: u64, text: String) -> Result<()> {
     // Spawn the process
     match command.spawn() {
         Ok(_) => {
-            let scheduled_time = now.checked_add_signed(chrono::Duration::minutes(minutes as i64))
+            let scheduled_time = now
+                .checked_add_signed(chrono::Duration::minutes(minutes as i64))
                 .map(|dt| dt.format("%H:%M:%S").to_string())
                 .unwrap_or_else(|| format!("{} minutes from now", minutes));
-            
+
             println!(
                 "{} Post scheduled successfully for {}. Terminal is free to use.",
                 "✓".green().bold(),
@@ -293,7 +298,7 @@ async fn schedule_xeet(minutes: u64, text: String) -> Result<()> {
                 "📝".cyan().bold(),
                 log_file.display()
             );
-        },
+        }
         Err(e) => {
             println!("{} Failed to schedule post: {}", "✗".red().bold(), e);
             anyhow::bail!("Failed to schedule post");
@@ -315,11 +320,7 @@ fn view_logs(all: bool) -> Result<()> {
     let mut log_files = fs::read_dir(&logs_dir)?
         .filter_map(|entry| entry.ok())
         .filter(|entry| entry.file_type().map(|ft| ft.is_file()).unwrap_or(false))
-        .filter(|entry| {
-            entry.file_name()
-                .to_string_lossy()
-                .starts_with("schedule_")
-        })
+        .filter(|entry| entry.file_name().to_string_lossy().starts_with("schedule_"))
         .map(|entry| entry.path())
         .collect::<Vec<_>>();
 
@@ -334,28 +335,36 @@ fn view_logs(all: bool) -> Result<()> {
     if all {
         println!("{} All logs (newest first):", "📝".cyan().bold());
         for log_file in log_files {
-            println!("\n{} {}:", "📄".yellow().bold(), log_file.file_name().unwrap().to_string_lossy());
+            println!(
+                "\n{} {}:",
+                "📄".yellow().bold(),
+                log_file.file_name().unwrap().to_string_lossy()
+            );
             match fs::read_to_string(&log_file) {
                 Ok(content) => {
                     for line in content.lines() {
                         println!("  {}", line);
                     }
-                },
-                Err(e) => println!("  Error reading log: {}", e)
+                }
+                Err(e) => println!("  Error reading log: {}", e),
             }
             println!("---");
         }
     } else {
         println!("{} Latest log:", "📝".cyan().bold());
         let latest_log = &log_files[0];
-        println!("{} {}:", "📄".yellow().bold(), latest_log.file_name().unwrap().to_string_lossy());
+        println!(
+            "{} {}:",
+            "📄".yellow().bold(),
+            latest_log.file_name().unwrap().to_string_lossy()
+        );
         match fs::read_to_string(latest_log) {
             Ok(content) => {
                 for line in content.lines() {
                     println!("  {}", line);
                 }
-            },
-            Err(e) => println!("  Error reading log: {}", e)
+            }
+            Err(e) => println!("  Error reading log: {}", e),
         }
     }
 
@@ -377,7 +386,10 @@ mod tests {
             .nth(1)
             .map(|script| script.to_string_lossy().into_owned())
             .unwrap_or_default();
-        assert!(!line.contains("touch") && !line.contains("quoted"), "{line}");
+        assert!(
+            !line.contains("touch") && !line.contains("quoted"),
+            "{line}"
+        );
         assert!(command.status().expect("sh runs").success());
         // The shell returns at once and the post follows in the background.
         let mut said = String::new();
@@ -389,7 +401,11 @@ mod tests {
             std::thread::sleep(std::time::Duration::from_millis(20));
         }
         let _ = std::fs::remove_file(&log);
-        assert_eq!(said, format!("post {text}\n"), "the text arrived as it was written");
+        assert_eq!(
+            said,
+            format!("post {text}\n"),
+            "the text arrived as it was written"
+        );
         assert!(!std::path::Path::new("/tmp/xeet-should-not-exist").exists());
     }
 }
