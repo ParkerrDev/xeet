@@ -17,9 +17,18 @@ allow = [
     "Zlib",
     "CC0-1.0",
     "Unlicense",
+    # File-level copyleft: it covers colored's own files, which are used
+    # unchanged, and nothing of xeet's.
+    "MPL-2.0",
 ]
 unused-allowed-license = "allow"
 confidence-threshold = 0.9
+
+[licenses.private]
+# xeet itself has no licence field: the project it was forked from gives none,
+# and it is never published (publish = false), so it is not checked against
+# the list above.
+ignore = true
 
 [bans]
 # Two versions of one crate is worth knowing about, not a failure.
@@ -29,6 +38,19 @@ wildcards = "deny"
 
 [advisories]
 yanked = "deny"
+ignore = [
+    # h2 0.3 queues empty DATA frames without limit, so a hostile server could
+    # make it use up memory. It is mended only in h2 0.4.16, and xeet reaches
+    # h2 through twitter-v2 0.1.8, reqwest 0.11 and hyper 0.14, which cannot
+    # take 0.4. The one server xeet talks to is X's API. It goes when
+    # twitter-v2 is replaced by plain requests.
+    { id = "RUSTSEC-2026-0258", reason = "h2 0.3 through twitter-v2; mended only in 0.4; goes with twitter-v2" },
+    # No fault is reported in these two; their authors only stopped
+    # maintaining them. rustls-pemfile comes with reqwest 0.11 and
+    # proc-macro-error with oauth1-request-derive, both through twitter-v2.
+    { id = "RUSTSEC-2025-0134", reason = "rustls-pemfile unmaintained, through twitter-v2's reqwest 0.11" },
+    { id = "RUSTSEC-2024-0370", reason = "proc-macro-error unmaintained, through twitter-v2's oauth1-request" },
+]
 
 [sources]
 # crates.io and nowhere else, unless a line here says so.
