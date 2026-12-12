@@ -45,6 +45,10 @@ ignore = [
     # take 0.4. The one server xeet talks to is X's API. It goes when
     # twitter-v2 is replaced by plain requests.
     { id = "RUSTSEC-2026-0258", reason = "h2 0.3 through twitter-v2; mended only in 0.4; goes with twitter-v2" },
+    # No maintained chrono release exists. The schedule parser uses it
+    # directly and twitter-v2 also requires it through oauth2. Revisit
+    # when replacing the client. Security advisories remain enforced.
+    { id = "RUSTSEC-2026-0543", reason = "chrono maintenance notice for scheduling and twitter-v2 via oauth2" },
     # No fault is reported in these two; their authors only stopped
     # maintaining them. rustls-pemfile comes with reqwest 0.11 and
     # proc-macro-error with oauth1-request-derive, both through twitter-v2.
